@@ -1,6 +1,6 @@
 // v1.6.7 「종료」 단추 점검: node cdp.js t13-exit.js [android|pc]  (로컬 서버 8781)
 // android = 안드로이드 홈 화면 앱 흉내 (UA + navigator.standalone) → 종료 단추 보임, 악보를 열어도 기록(history) 안 늘어남, 뒤로 가기는 CloseWatcher
-// pc = 보통 브라우저 → 종료 단추 숨김, 예전처럼 pushState
+// pc = 보통 브라우저 → v1.6.8 부터 종료 단추 보임(안 닫히면 안내 창), 예전처럼 pushState
 const path = require('path');
 const URL = process.env.SSV_URL || 'http://127.0.0.1:8781/';
 const PDF = ['a', 'c'].map(n => path.resolve(__dirname, 'pdf', n + '.pdf'));
@@ -30,12 +30,16 @@ module.exports = async (c) => {
   await setFiles('#fileIn', PDF);
   chk(await until(`!document.querySelector('#prog').classList.contains('on') && document.querySelectorAll('#grid .card').length===2`, 40000), '2곡 넣기');
   if (MODE !== 'android') {
-    chk(!(await vis('#btnExit')), '보통 브라우저: 악보함 「종료」 숨김');
+    chk(await vis('#btnExit'), '보통 브라우저: 악보함 「종료」 보임 (v1.6.8)');
     const h0 = await ev('history.length');
     const sid = await ev(`SSV.db.all('scores').then(a=>a[0].id)`);
     await ev(`SSV.openViewer(['${sid}'],0)`);
     await until(`document.querySelector('#viewer').classList.contains('on')`, 5000);
-    chk(!(await vis('#vExit')), '보통 브라우저: 악보 화면 「종료」 숨김');
+    chk(await vis('#vExit'), '보통 브라우저: 악보 화면 「종료」 보임 (v1.6.8)');
+    await ev(`document.querySelector('#vExit').click()`);
+    chk(await until(`document.querySelector('#dBye').open && document.querySelector('#byeHow').textContent.includes('Alt + F4')`, 4000), 'PC: 안 닫히면 「✕ 또는 Alt + F4」 안내 창');
+    await ev(`document.querySelector('#dBye').close()`);
+    await ev(`SSV.openViewer(['${sid}'],0)`); await until(`document.querySelector('#viewer').classList.contains('on')`, 5000);
     chk(await ev('history.length') === h0 + 1, '보통 브라우저: 악보 열면 기록 하나 늘어남 (예전 그대로 — 뒤로 가기 = 악보함)');
     await ev('history.back()'); chk(await until(`!document.querySelector('#viewer').classList.contains('on')`, 4000), '뒤로 가기 → 악보함');
     L(bad.length ? 'bad ' + JSON.stringify(bad) : 'bad []'); return;

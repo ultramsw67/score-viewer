@@ -21,7 +21,7 @@
   addEventListener('error', function (e) { errs.push((e.message || (e.target && (e.target.src || e.target.href)) || '불러오기 실패') + (e.lineno ? ' @' + e.lineno : '')); }, true);
   addEventListener('unhandledrejection', function (e) { var r = e.reason; errs.push('약속 실패: ' + (r && (r.message || r.name) || r)); });
   window.SSV_ERRS = errs;
-  var VER = 'v1.6.7';  // 앱이 안 열려도 보이게 여기 따로 적음 — 판을 올릴 때 아래 VERSION 과 같이 고친다
+  var VER = 'v1.6.8';  // 앱이 안 열려도 보이게 여기 따로 적음 — 판을 올릴 때 아래 VERSION 과 같이 고친다
   // 개발 원본 index.html 을 탐색기에서 바로 열면(file://) 브라우저가 PDF 부품(모듈)을 막는다 → 바로 열 주소 안내 (2026-10-24)
   if (location.protocol === 'file:') {
     var show = function () {
@@ -990,7 +990,7 @@ body.selecting .sg-fab{bottom:calc(var(--selh,70px) + 30px)!important}
 <dialog id="dBye">
   <div class="dh"><span>악보 보기를 마쳤습니다</span><button class="iconbtn" data-close aria-label="닫기">✕</button></div>
   <div class="db">
-    <p style="margin:0">이 기기에서는 앱이 스스로 닫히지 않았습니다. <b>화면 아래 ○ 홈 단추</b>를 누르거나 <b>화면 아래에서 위로 밀어</b> 다른 앱으로 가세요.</p>
+    <p style="margin:0">이 기기에서는 앱이 스스로 닫히지 않았습니다. <span id="byeHow"></span></p>
     <p style="margin:0">보던 곡과 쪽은 기억해 둡니다. 다음에 열면 「지난번 N쪽까지 봤습니다」로 이어 볼 수 있습니다.</p>
     <div class="diag" id="byeDiag"></div>
   </div>
@@ -1038,7 +1038,7 @@ body.selecting .sg-fab{bottom:calc(var(--selh,70px) + 30px)!important}
 <script type="module">
 import * as pdfjs from './vendor/pdf.min.mjs';
 pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
-const VERSION = 'v1.6.7';
+const VERSION = 'v1.6.8';
 const PDF_OPTS = { cMapUrl: './vendor/cmaps/', cMapPacked: true, standardFontDataUrl: './vendor/standard_fonts/' };
 
 /* ---------- 저장소 (IndexedDB) ---------- */
@@ -1183,12 +1183,13 @@ let homeShown = false;
 // 그래서 안드로이드 홈 화면 앱에서는 악보를 열 때 기록(pushState)을 남기지 않고, 뒤로 가기는 CloseWatcher 로 받는다
 // (CloseWatcher 가 없는 옛 브라우저면 뒤로 가기 = 앱 나가기, 보던 쪽은 기억). 아이폰·아이패드는 앱이 스스로 안 닫혀 단추를 숨김
 const androidDev = /Android/i.test(navigator.userAgent);
-const exitOk = standalone && !iosDev;
 const noHist = standalone && androidDev;
 let cw = null;
 const brName = () => { const u = navigator.userAgent, m = u.match(/SamsungBrowser\/[\d.]+/) || u.match(/Edg\/\d+/) || u.match(/Chrome\/\d+/) || u.match(/Firefox\/\d+/) || u.match(/Version\/[\d.]+.*Safari/); return m ? m[0] : '?'; };
 const exitDiag = () => [VERSION, standalone ? '홈 화면 앱' : '브라우저', androidDev ? '안드로이드' : '', 'CloseWatcher ' + ('CloseWatcher' in window ? '있음' : '없음'), '기록 ' + history.length, brName()].filter(Boolean).join(' · ');
-$('#btnExit').hidden = $('#vExit').hidden = !exitOk;
+// v1.6.8 (11/14 "종료 단추가 없어") — 홈 화면 앱에서만 보이던 것을 모든 기기에 보이게. 안 닫히면 기기에 맞는 안내 창
+$('#btnExit').hidden = $('#vExit').hidden = false;
+const byeHow = () => iosDev ? '<b>화면 아래에서 위로 밀거나</b> 홈 단추를 눌러 다른 앱으로 가세요.' : androidDev ? '<b>화면 아래 ○ 홈 단추</b>를 누르거나 <b>화면 아래에서 위로 밀어</b> 다른 앱으로 가세요.' : '<b>창 오른쪽 위 ✕</b>를 누르거나 <b>Alt + F4</b> 를 눌러 창을 닫으세요.';
 async function exitApp() {
   if (V.inking) inkMode(false);
   metStop(); tunStopAll(); sgStop();
@@ -1200,6 +1201,7 @@ async function exitApp() {
   setTimeout(() => {
     if (viewer.classList.contains('on')) closeViewer();
     $('#byeDiag').textContent = diag;
+    $('#byeHow').innerHTML = byeHow();
     if (!$('#dBye').open) $('#dBye').showModal();
   }, 500);
 }
