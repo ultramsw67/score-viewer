@@ -1038,7 +1038,7 @@ body.selecting .sg-fab{bottom:calc(var(--selh,70px) + 30px)!important}
 <script type="module">
 import * as pdfjs from './vendor/pdf.min.mjs';
 pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
-const VERSION = 'v1.6.8';
+const VERSION = 'v1.7.0';
 const PDF_OPTS = { cMapUrl: './vendor/cmaps/', cMapPacked: true, standardFontDataUrl: './vendor/standard_fonts/' };
 
 /* ---------- 저장소 (IndexedDB) ---------- */
@@ -2785,6 +2785,66 @@ sgApply();
 document.addEventListener('click', e => { const b = e.target.closest('[data-sg]'); if (b) sgOpen(b.dataset.sg); });
 $('#mnHelp').onclick = () => { $('#vMoreM').hidden = true; sgOpen(); };
 $('#optGuide').onchange = () => { OPT.guide = $('#optGuide').value === '1'; saveOpt(); sgApply(); };
+
+/* ---------- 이조 앱에서 받기 (v1.7.0) ----------
+   「수드 악보 이조_클라리넷」 이 「🎼 악보 보기로 보내기」 를 누르면 이 창을 ?from=clarinet 으로 열고 PDF 를 보낸다.
+   보낸 쪽은 이 PC(127.0.0.1·localhost) 또는 같은 와이파이(사설 주소)에서 도는 수드 악보 앱(포트 5180~5189)만 받는다. */
+const okSender = o => /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):518\d$/.test(o);
+async function importFromApp(d) {
+  const buf = d.bytes;
+  if (!(buf instanceof ArrayBuffer) || buf.byteLength < 8) throw new Error('PDF 가 비어 있습니다');
+  await askPersist(); await loadFolders();
+  const id = await sha(buf), all = await db.all('scores');
+  const same = all.find(x => x.id === id && x.has);
+  if (same) return { rec: same, note: '이미 들어 있는 악보라 그대로 엽니다' };
+  const prev = d.src ? all.find(x => x.src === d.src) : null;   // 같은 곡을 다시 이조해 보냄
+  const fold = d.folder ? await folderByName(d.folder, true) : null;
+  const { thumb, pages } = await makeThumb(buf.slice(0));
+  try { await db.put('files', { id, blob: new Blob([buf], { type: 'application/pdf' }) }); }
+  catch (e) { throw new Error('이 창에서는 악보를 저장할 수 없습니다 (개인정보 보호·시크릿 창이면 일반 창으로)'); }
+  const rec = { id, title: d.title || '이조 악보', fileName: d.name || ((d.title || '이조 악보') + '.pdf'), size: buf.byteLength, pages, thumb, has: true,
+    tags: splitTags((d.tags || []).join(',')), memo: d.memo || '', added: Date.now(), opened: 0, lastPage: 1, folder: fold ? fold.id : '', src: d.src || '' };
+  let note = '악보를 넣었습니다';
+  if (prev) {
+    // 새 악보로 바꿔 끼우고, 이름·폴더·즐겨찾기·태그·메모·빠르기·여백·필기·연주 목록 자리는 그대로 둔다
+    Object.assign(rec, { title: prev.title || rec.title, folder: prev.folder ?? rec.folder, fav: prev.fav, tags: [...new Set([...(prev.tags || []), ...rec.tags])],
+      memo: prev.memo || rec.memo, met: prev.met, crop: prev.crop, opened: prev.opened, added: prev.added });
+    for (const k of await inkOf(prev.id)) { await db.del('ink', k.key); if (k.page <= pages) await db.put('ink', { ...k, key: id + '#' + k.page, id }); }
+    for (const s of await db.all('sets')) if (s.items.includes(prev.id)) { s.items = s.items.map(x => x === prev.id ? id : x); await db.put('sets', s); }
+    OPT.tabs = (OPT.tabs || []).map(x => x === prev.id ? id : x); saveOpt();
+    if (prev.id !== id) { await db.del('scores', prev.id); await db.del('files', prev.id); }
+    note = '새로 이조한 악보로 바꿨습니다 (필기·폴더·즐겨찾기는 그대로)';
+  }
+  await db.put('scores', rec);
+  return { rec, note };
+}
+if (new URLSearchParams(location.search).get('from') && window.opener) {
+  history.replaceState(history.state, '', location.pathname);   // 새로 고침해도 다시 기다리지 않게
+  let got = false;
+  addEventListener('message', async e => {
+    if (got || !okSender(e.origin) || e.data?.type !== 'ssv-import') return;
+    got = true;
+    progress(true, '이조한 악보를 받는 중…');
+    try {
+      const { rec, note } = await importFromApp(e.data);
+      progress(false);
+      const fn = folderOf(rec.folder)?.name || '';
+      e.source?.postMessage({ type: 'ssv-imported', ok: true, title: rec.title, folder: fn, replaced: /바꿨/.test(note), same: /이미/.test(note) }, e.origin);
+      if (rec.folder) { view = rec.folder; OPT.view = view; saveOpt(); }
+      await renderLib();
+      toast('「' + rec.title + '」 ' + note + (fn ? ' — 「' + fn + '」 폴더' : ''), null, null, 6000);
+      openViewer([rec.id], 0);
+    } catch (er) {
+      progress(false); got = false;
+      toast('이조한 악보를 받지 못했습니다: ' + er.message, null, null, 8000);
+      e.source?.postMessage({ type: 'ssv-imported', ok: false, error: er.message }, e.origin);
+    }
+  });
+  // 보낸 쪽에 「받을 준비 됨」 을 알린다 (받을 때까지 1초마다, 2분까지)
+  let pings = 0;
+  const ping = () => { if (got || pings++ > 120 || !window.opener) return; try { window.opener.postMessage({ type: 'ssv-ready' }, '*'); } catch (e) { } setTimeout(ping, 1000); };
+  setTimeout(ping, 0);
+}
 
 /* ---------- 시작 ---------- */
 await renderLib();
