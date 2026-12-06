@@ -1,6 +1,6 @@
 // v1.8.0 수업 노트 점검: node cdp.js t14-lesson.js (로컬 서버 8781)
 // 진짜 Gemini 를 부른다 (키 = %USERPROFILE%\.sood\gemini.key, 시험 크롬 프로필에만 넣음) → 하루 한도를 쓰므로 필요할 때만.
-// LES_AUDIO = 시험 녹음 경로, LES_PDF = 시험 악보 PDF 경로들(; 로 구분, 첫 곡을 열어 둠). 둘 다 저장소에 올리지 않는다.
+// LES_AUDIO = 시험 녹음·글 파일 경로(; 로 여러 개 — 녹음 + 클로바노트 txt/docx), LES_PDF = 시험 악보 PDF 경로들(; 로 구분, 첫 곡을 열어 둠). 둘 다 저장소에 올리지 않는다.
 const path = require('path'), fs = require('fs'), os = require('os');
 const URL = process.env.SSV_URL || 'http://127.0.0.1:8781/';
 module.exports = async (c) => {
@@ -19,7 +19,7 @@ module.exports = async (c) => {
   const key = fs.readFileSync(path.join(os.homedir(), '.sood', 'gemini.key'), 'utf8').trim();
   await ev(`localStorage.clear(); localStorage.setItem('ssv.opt', JSON.stringify({}))`);
   await c.go(URL + '?v=' + Date.now());
-  chk(await ev(`SSV.VERSION==='v1.8.0'`), '버전 v1.8.0');
+  chk(await ev(`SSV.VERSION.localeCompare('v1.8.0',undefined,{numeric:true})>=0`), '버전 v1.8.0 이상');
   await setFiles('#fileIn', PDFS);
   chk(await until(`!document.querySelector('#prog').classList.contains('on') && document.querySelectorAll('#grid .card').length===${PDFS.length}`, 60000), PDFS.length + '곡 넣기');
   const first = path.basename(PDFS[0], '.pdf');
@@ -34,7 +34,8 @@ module.exports = async (c) => {
   chk(await ev(`!!localStorage.getItem('ssv.gkey') && document.querySelector('#lKeyBox').hidden && !document.querySelector('#lAdd').hidden`), '키 저장 → 「녹음 파일 넣기」');
   chk(await ev(`!JSON.stringify(SSV.OPT).includes('AIza')`), '키는 설정(ssv.opt)에 안 들어감');
   await c.shot('l1-panel.png', false);
-  await setFiles('#lFile', [AUDIO]);
+  const FILES = AUDIO.split(';').filter(Boolean), hasAud = FILES.some(f => !/\.(txt|docx|srt|vtt)$/i.test(f));
+  await setFiles('#lFile', FILES);
   const t0 = Date.now();
   chk(await until(`!SSV.LES.busy && (document.querySelector('#lStat').hidden || document.querySelector('#lStat').classList.contains('err'))`, 600000), '정리 끝 (' + 0 + ')');
   L('걸린 시간 ' + Math.round((Date.now() - t0) / 1000) + '초, 모델 ' + await ev(`SSV.LES.model||''`));
@@ -45,7 +46,7 @@ module.exports = async (c) => {
   chk(notes.filter(s => s.les.length).length >= 2, '곡 두 개로 나눔');
   chk(await ev(`document.querySelectorAll('#stage .lnote').length>0`), '악보 위에 메모가 보임');
   chk(await ev(`document.querySelectorAll('#lList .litem').length>0`), '창 목록에 메모');
-  chk(await ev(`SSV.db.all('takes').then(a=>a.some(x=>x.kind==='lesson'))`), '녹음은 기기에 저장(takes)');
+  chk(await ev(`SSV.db.all('takes').then(a=>a.some(x=>x.kind==='lesson'))`) === hasAud, hasAud ? '녹음은 기기에 저장(takes)' : '글만 넣으면 녹음 저장 없음');
   chk(await ev(`SSV.db.all('takes').then(a=>document.querySelectorAll('#rList .take').length===0)`), '녹음 탭 목록에는 안 보임');
   await c.shot('l2-notes.png', false);
   // 메모 누르기 → 자세히 창, 듣기
@@ -57,8 +58,9 @@ module.exports = async (c) => {
   const pg0 = await ev(`SSV.V.page`);
   chk(pg0 === await ev(`SSV.V.page`), '메모를 눌러도 쪽이 안 넘어감');
   await ev(`document.querySelector('#lePlay').click()`); await sleep(1500);
-  chk(await ev(`!!SSV.LES.audio && !SSV.LES.audio.paused && SSV.LES.audio.currentTime>0`), '그 부분 듣기 재생');
-  await ev(`SSV.LES.audio.pause(); document.querySelector('#leT').value='고친 메모'; document.querySelector('#leOk').click()`); await sleep(300);
+  if (hasAud) chk(await ev(`!!SSV.LES.audio && !SSV.LES.audio.paused && SSV.LES.audio.currentTime>0`), '그 부분 듣기 재생');
+  else chk(await ev(`/녹음이 없습니다/.test(document.querySelector('#toast').textContent)`), '글만이면 「녹음 없음」 안내');
+  await ev(`SSV.LES.audio?.pause(); document.querySelector('#leT').value='고친 메모'; document.querySelector('#leOk').click()`); await sleep(300);
   chk(await ev(`SSV.V.score.lesson.some(L=>L.t==='고친 메모') && [...document.querySelectorAll('#stage .lnote')].some(b=>b.textContent.includes('고친 메모'))`), '메모 글 고치기');
   // 끌어 옮기기
   const r2 = await ev(`(()=>{const b=[...document.querySelectorAll('#stage .lnote')].find(b=>b.textContent.includes('고친 메모')); const r=b.getBoundingClientRect(); return {x:r.left+10,y:r.top+r.height/2}})()`);
