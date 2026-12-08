@@ -21,7 +21,7 @@
   addEventListener('error', function (e) { errs.push((e.message || (e.target && (e.target.src || e.target.href)) || '불러오기 실패') + (e.lineno ? ' @' + e.lineno : '')); }, true);
   addEventListener('unhandledrejection', function (e) { var r = e.reason; errs.push('약속 실패: ' + (r && (r.message || r.name) || r)); });
   window.SSV_ERRS = errs;
-  var VER = 'v1.8.1';  // 앱이 안 열려도 보이게 여기 따로 적음 — 판을 올릴 때 아래 VERSION 과 같이 고친다
+  var VER = 'v1.9.0';  // 앱이 안 열려도 보이게 여기 따로 적음 — 판을 올릴 때 아래 VERSION 과 같이 고친다
   // 개발 원본 index.html 을 탐색기에서 바로 열면(file://) 브라우저가 PDF 부품(모듈)을 막는다 → 바로 열 주소 안내 (2026-10-24)
   if (location.protocol === 'file:') {
     var show = function () {
@@ -524,6 +524,22 @@ html,body{overscroll-behavior-x:none}
 #vMet.run span{color:#a86300}
 #vMet.run::after{background:#ffa31a}
 @keyframes mkpulse{50%{opacity:.25}}
+/* v1.9.0 자동 쪽 넘김 */
+#vTurn.run{color:#0f8a4a}
+#vTurn.run span{color:#0f7a42}
+#vTurn.run::after{content:"";position:absolute;top:5px;right:7px;width:7px;height:7px;border-radius:50%;background:#16a34a;animation:mkpulse 1.2s ease-in-out infinite}
+.vstrip .atb{font-size:12px;font-weight:700;color:#0f7a42;background:rgba(22,163,74,.12);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.vstrip .atb.hit{background:#16a34a;color:#fff}
+.mk .atnotes{display:flex;flex-wrap:wrap;gap:6px;min-height:38px;align-items:center;background:var(--mk-fill);border-radius:12px;padding:6px 8px}
+.mk .atnotes .nt{display:inline-flex;align-items:center;gap:4px;background:var(--mk-panel);border-radius:999px;padding:4px 6px 4px 11px;font-weight:700;font-size:14px;box-shadow:inset 0 0 0 1px var(--mk-line)}
+.mk .atnotes .nt button{width:22px;height:22px;border-radius:50%;color:var(--mk-sub);font-size:13px;line-height:1}
+.mk .atnotes .nt.ok{background:#16a34a;color:#fff;box-shadow:none}
+.mk .atnotes em{font-style:normal;color:var(--mk-dim);font-size:12.5px}
+.mk .atheard{font-size:12.5px;color:var(--mk-sub);min-height:18px}
+.mk .atpad{--w:44px}
+.mk .atpad button{font-size:13px}
+.mk .atrow{display:flex;gap:6px}
+.mk .atrow > button{flex:1}
 /* 박 표시 */
 #mvis{position:absolute;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:calc(8px*var(--s));
   background:rgba(16,18,23,.8);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--mk-ink);border:1px solid var(--mk-line);
@@ -960,7 +976,23 @@ body.selecting .sg-fab{bottom:calc(var(--selh,70px) + 30px)!important}
     <p class="mfoot"><b>클로바노트</b>로 녹음했으면 받아쓴 글(txt·docx)과 음성 파일을 <b>함께 골라</b> 넣으세요 — 더 빠르고 정확하며, 그 부분 듣기도 됩니다. 글만 넣어도 됩니다.</p>
     <p class="mfoot">녹음을 넣으면 선생님 말씀을 곡별로 나눠, 말씀하신 마디 자리에 메모로 붙입니다. 메모는 손가락으로 끌어 옮길 수 있고, 누르면 그 부분 녹음을 다시 들을 수 있습니다.<br>녹음(또는 받아쓴 글)은 정리하려고 구글 Gemini 로 보냅니다. 녹음 파일은 이 기기에만 남고(백업에는 안 들어감), 메모는 백업에 들어갑니다. · <button id="lKeyEdit" style="color:var(--mk-acc);padding:0;font-size:12px">Gemini 키 바꾸기</button></p>
   </div>
+  <div id="turnP" class="mk side" hidden role="region" aria-label="자동 쪽 넘김">
+    <div class="mh"><b>자동 쪽 넘김</b><span id="atS"></span><button id="atClose" class="mic" aria-label="닫기"><svg viewBox="0 0 16 16"><path d="M4.3 3.2L8 6.9l3.7-3.7 1.1 1.1L9.1 8l3.7 3.7-1.1 1.1L8 9.1l-3.7 3.7-1.1-1.1L6.9 8 3.2 4.3z"/></svg></button></div>
+    <button id="atOn" class="mprim"></button>
+    <div class="atheard" id="atHeard"></div>
+    <div class="mlab"><span id="atPgL">이 쪽 끝 음</span><small id="atCnt"></small></div>
+    <div class="atnotes" id="atNotes"></div>
+    <div class="atrow"><button id="atTeach" class="mghost">🎤 불어서 알려 주기</button><button id="atClear" class="mghost">지우기</button></div>
+    <div class="mlab">눌러서 넣기<small>악보에 적힌 음 이름 · 순서대로</small></div>
+    <div class="seg atpad" id="atPad"></div>
+    <div class="mlab">악기 조<small>튜너와 같은 설정</small></div><div class="seg" id="atTr"></div>
+    <div class="mlab">쓰는 자리</div><div class="seg" id="atLvl" style="--w:120px"></div>
+    <div class="mlab">넘기는 때</div><div class="seg" id="atWhen" style="--w:120px"></div>
+    <p class="mfoot">쪽마다 <b>마지막 음 3~4개</b>를 한 번 알려 주면, 그 음들을 차례대로 연주할 때 다음 쪽으로 넘깁니다. 두 쪽 보기에서는 오른쪽 쪽의 끝 음을 듣습니다. 같은 음 높이면 옥타브는 따지지 않습니다.</p>
+    <p class="mfoot">합주 때는 「합주」를 고르고 기기를 내 악기 가까이 두세요(큰 소리만 듣습니다). 잘못 넘기면 ← 나 페달로 되돌리면 됩니다. 소리는 기기 밖으로 나가지 않습니다.</p>
+  </div>
   <div id="vMoreM" hidden role="menu">
+    <button id="mnEdit" role="menuitem"><svg viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L9 19l-5 1 1-5z"/><path d="M13.5 6.5l4 4"/></svg>음 고치기 (이조 앱에서)<small id="mnEditS"></small></button>
     <button id="mnCrop" role="menuitem"><svg viewBox="0 0 24 24"><path d="M7 3v14h14"/><path d="M3 7h14v14"/></svg>여백 자르기·오선 크게<small id="mnCropS"></small></button>
     <button id="mnPages" role="menuitem"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>쪽 순서·반복<small id="mnPagesS"></small></button>
     <button id="mnPrint" role="menuitem"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 14h10v6H7z"/></svg>필기 넣어 인쇄·PDF 저장</button>
@@ -974,6 +1006,7 @@ body.selecting .sg-fab{bottom:calc(var(--selh,70px) + 30px)!important}
     <div class="vt" id="vTitle"></div>
     <span class="pn" id="vSetPos"></span>
     <span class="pn" id="vPgS"></span>
+    <span class="atb" id="vAT" hidden>🎤 자동 넘김</span>
     <button class="exitbtn" id="vExit" title="악보 보기 끝내기" hidden><svg viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M7 6.3a7.5 7.5 0 1 0 10 0"/></svg><span>종료</span></button>
   </div>
   <div class="vbar topb" id="topbar">
@@ -985,6 +1018,7 @@ body.selecting .sg-fab{bottom:calc(var(--selh,70px) + 30px)!important}
     <button id="vMet" title="메트로놈 (M 키)" aria-label="메트로놈"><svg viewBox="0 0 24 24"><path d="M8.6 3.5h6.8l3.6 17H5z"/><path d="M12 17l4.6-10"/><path d="M7.8 17h8.4"/></svg><span>메트로놈</span></button>
     <button id="vTun" title="튜너·녹음 (T 키)" aria-label="튜너·녹음"><svg viewBox="0 0 24 24"><path d="M4 16.5a8 8 0 0 1 16 0"/><path d="M12 16.5l3.6-5"/><circle cx="12" cy="16.5" r="1.2"/><path d="M4 20h16"/></svg><span>튜너·녹음</span></button>
     <button id="vLes" title="수업 노트 — 지휘자 선생님 수업 녹음을 악보에 메모로 (L 키)" aria-label="수업 노트"><svg viewBox="0 0 24 24"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.2c1.6 1.5 3.4 2.3 5.5 2.3s3.9-.8 5.5-2.3v-4.2"/><path d="M21.5 9.5v5"/></svg><span>수업 노트</span></button>
+    <button id="vTurn" title="자동 쪽 넘김 — 쪽 끝 음을 연주하면 다음 쪽으로 (A 키)" aria-label="자동 쪽 넘김"><svg viewBox="0 0 24 24"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14.5 3.5V8H19"/><path d="M9 14.5h6.5M13 12l2.5 2.5L13 17"/></svg><span>자동 넘김</span></button>
     <button id="vInk" title="필기 (P 키)"><svg viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L9 19l-5 1 1-5z"/><path d="M13.5 6.5l4 4"/></svg><span>필기</span></button>
     <button id="vFull" title="전체 화면" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>전체 화면</span></button>
     <button id="vMore" title="더 보기 — 여백 자르기·쪽 순서·인쇄" aria-haspopup="menu"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/></svg><span>더 보기</span></button>
@@ -1048,6 +1082,14 @@ body.selecting .sg-fab{bottom:calc(var(--selh,70px) + 30px)!important}
   <div class="df"><button class="btn main" data-close>악보함으로</button></div>
 </dialog>
 
+<dialog id="dEditNo">
+  <div class="dh"><span>이 악보는 음을 고칠 수 없습니다</span><button class="iconbtn" data-close aria-label="닫기">✕</button></div>
+  <div class="db">
+    <p style="margin:0">이 악보는 <b>PDF 그림</b>이라 음 하나하나를 데이터로 고칠 수 없습니다. 음 높이·길이·조를 고칠 수 있는 것은 <b>「수드 악보 이조_클라리넷」에서 보낸 악보</b>(「클라리넷 이조」 폴더)뿐입니다.</p>
+    <p style="margin:0">틀린 음은 <b>필기</b>로 표시해 두세요 — 위 막대 「필기」에서 펜·도장(♯♭♮·동그라미)·글자를 쓸 수 있습니다.</p>
+  </div>
+  <div class="df"><button class="btn main" data-close>알겠어요</button></div>
+</dialog>
 <dialog id="dHome">
   <div class="dh"><span>사파리 메뉴 없이 악보만 보기</span><button class="iconbtn" data-close aria-label="닫기">✕</button></div>
   <div class="db">
@@ -1101,7 +1143,7 @@ body.selecting .sg-fab{bottom:calc(var(--selh,70px) + 30px)!important}
 <script type="module">
 import * as pdfjs from './vendor/pdf.min.mjs';
 pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
-const VERSION = 'v1.8.1';
+const VERSION = 'v1.9.0';
 const PDF_OPTS = { cMapUrl: './vendor/cmaps/', cMapPacked: true, standardFontDataUrl: './vendor/standard_fonts/' };
 
 /* ---------- 저장소 (IndexedDB) ---------- */
@@ -1702,6 +1744,7 @@ async function loadScore(startPage) {
   $('#vSetPos').textContent = V.queue.length > 1 ? (V.setName ? V.setName + ' · ' : '') + (V.qi + 1) + '/' + V.queue.length + '곡' : '';
   $('#vRange').max = V.n;
   drawTabs(); cropUI(); tunList(); if (!$('#lesP').hidden) lesOpen();
+  atPage(); if (AO.on) atMic(true);
   showBars(true);
   await draw();
   if (startPage == null && s.lastPage > 2 && s.lastPage <= V.n && V.queue.length === 1) {
@@ -1712,8 +1755,8 @@ async function loadScore(startPage) {
 function closeViewer(fromPop) {
   if (!viewer.classList.contains('on')) return;
   if (V.inking) inkMode(false);
-  metStop(); metPanel(false); panel(null); tunStopAll(); LES.audio?.pause(); LES.last = null;
-  if (V.score) { V.score.lastPage = V.page; db.put('scores', V.score); }
+  metStop(); metPanel(false); panel(null); tunStopAll(); atMic(false); LES.audio?.pause(); LES.last = null;
+  if (V.score) { const sid = V.score.id, lp = V.page; db.get('scores', sid).then(x => { if (x) { x.lastPage = lp; db.put('scores', x); } }); }
   viewer.classList.remove('on'); viewer.setAttribute('aria-hidden', 'true'); document.body.style.overflow = '';
   if (V.doc) { V.doc.destroy(); V.doc = null; } V.cache.clear(); stage.innerHTML = '';
   wakeOff();
@@ -1785,7 +1828,7 @@ async function draw() {
 }
 function flash(side) { const h = side < 0 ? $('#hintL') : $('#hintR'); h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 220); }
 function banner(t, ms = 1400) { const b = $('#vBanner'); b.innerHTML = t; b.classList.add('on'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('on'), ms); }
-async function go(p) { V.page = Math.max(1, Math.min(V.n, p)); if (twoUp() && V.page % 2 === 0) V.page--; await draw(); }
+async function go(p) { V.page = Math.max(1, Math.min(V.n, p)); if (twoUp() && V.page % 2 === 0) V.page--; atPage(); await draw(); }
 async function next() {
   if (!V.doc) return;
   if (OPT.fit === 'width' && stage.scrollTop + stage.clientHeight < stage.scrollHeight - 6) { stage.scrollBy({ top: stage.clientHeight * 0.85, behavior: 'smooth' }); flash(1); return; }
@@ -1816,7 +1859,7 @@ $('#vFull').onclick = fullToggle;
 let barT;
 function showBars(auto) { viewer.classList.remove('hidebars'); clearTimeout(barT); if (auto && !V.inking) barT = setTimeout(() => { if (!openPanel() && $('#vMoreM').hidden) viewer.classList.add('hidebars'); }, 2500); }
 function toggleBars() { if (viewer.classList.contains('hidebars')) showBars(false); else { clearTimeout(barT); viewer.classList.add('hidebars'); $('#vMoreM').hidden = true; } }
-let rsT; addEventListener('resize', () => { if (!viewer.classList.contains('on')) return; clearTimeout(rsT); rsT = setTimeout(() => { V.cache.clear(); draw(); }, 200); });
+let rsT; addEventListener('resize', () => { if (!viewer.classList.contains('on')) return; clearTimeout(rsT); rsT = setTimeout(() => { const ai = atIdx(); V.cache.clear(); draw(); if (atIdx() !== ai) atPage(); }, 200); });
 
 // 누르기·밀기로 넘기기
 let tp = null;
@@ -1859,27 +1902,31 @@ addEventListener('keydown', e => {
   else if (plain && (k === 't' || k === 'T' || k === 'ㅅ')) panel(openPanel() === 'tun' ? null : 'tun');
   else if (plain && (k === 'p' || k === 'P' || k === 'ㅔ')) inkMode(!V.inking);
   else if (plain && (k === 'l' || k === 'L' || k === 'ㅣ')) panel(openPanel() === 'les' ? null : 'les');
+  else if (plain && (k === 'a' || k === 'A' || k === 'ㅁ')) panel(openPanel() === 'turn' ? null : 'turn');
 });
 
 // 화면 꺼짐 막기
 async function wakeOn() { try { V.wake = await navigator.wakeLock?.request('screen'); } catch (e) { } }
 function wakeOff() { try { V.wake?.release(); } catch (e) { } V.wake = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && viewer.classList.contains('on')) wakeOn(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && viewer.classList.contains('on')) { wakeOn(); atRevive(); } });
 
 /* ---------- 오른쪽 아래 창 (메트로놈·여백·튜너) — 한 번에 하나만 ---------- */
-const PANELS = { crop: '#cropP', tun: '#tunP', stamp: '#stampPop', les: '#lesP' };
+const PANELS = { crop: '#cropP', tun: '#tunP', stamp: '#stampPop', les: '#lesP', turn: '#turnP' };
 const openPanel = () => Object.keys(PANELS).find(k => !$(PANELS[k]).hidden) || (met.hidden ? null : 'met');
 function panel(w) {
   Object.entries(PANELS).forEach(([k, sel]) => { $(sel).hidden = k !== w; });
   if (w && w !== 'met' && !met.hidden) metPanel(false);
-  $('#vTun').classList.toggle('on', w === 'tun'); $('#vLes').classList.toggle('on', w === 'les'); if (w === 'les') lesOpen(); $('#iStamp').classList.toggle('on', w === 'stamp' || V.tool.mode === 'stamp');
+  $('#vTun').classList.toggle('on', w === 'tun'); $('#vLes').classList.toggle('on', w === 'les'); if (w === 'les') lesOpen(); $('#vTurn').classList.toggle('on', w === 'turn'); if (w === 'turn') atOpen(); $('#iStamp').classList.toggle('on', w === 'stamp' || V.tool.mode === 'stamp');
   if (w === 'tun') tunOpen(); else if (w !== 'tun') tunClosed();
+  if (w !== 'turn' && AT.teach) atTeachEnd();
+  atUI();
   if (w) { showBars(false); $('#vMoreM').hidden = true; }
 }
 $('#vMore').onclick = e => {
   e.stopPropagation(); const m = $('#vMoreM'); m.hidden = !m.hidden;
   if (!m.hidden) {
     m.style.top = ($('#topbar').offsetHeight + 6) + 'px';
+    $('#mnEditS').textContent = editId(V.score) ? '' : 'PDF 는 안 됨';
     $('#mnCropS').textContent = V.crop.l + V.crop.t + V.crop.r + V.crop.b > 0 ? '자름' : '';
     $('#mnPagesS').textContent = V.ord.some((x, i) => x !== i + 1) || V.ord.length !== V.doc?.numPages ? '바꿈' : '';
     $('#mnFull').lastChild.textContent = fsEl() ? '전체 화면 끄기' : '전체 화면';
@@ -2660,7 +2707,7 @@ function mSchedule() {
     if (M.beat >= MO.acc.length) M.beat = 0;
     // 예비박: 쉼 박도 소리 내고 나눈 박은 내지 않음 · 마디는 예비박이 끝난 뒤부터 1마디
     const pre = M.pre > 0, a = MO.acc[M.beat] ?? 2, lvl = M.sub === 0 ? (pre && a === 0 ? 1 : a) : (a === 0 || pre ? 0 : -1);
-    if (lvl !== 0) mSound(M.next, lvl);
+    if (lvl !== 0) { mSound(M.next, lvl); if (lvl > 0) { const w = performance.now() + (M.next - c.currentTime + (c.outputLatency || c.baseLatency || 0)) * 1000; M.clk = (M.clk || []).filter(t => t > performance.now() - 1000); M.clk.push(w); M.clkLen = Math.min(MO.snd === 'bell' || MO.snd === 'drum' ? 340 : 170, 60000 / MO.bpm * 0.45); } }  // v1.9.0 자동 넘김이 박 소리를 안 듣게
     M.q.push({ t: M.next, beat: M.beat, sub: M.sub, lvl, bar: M.bar, pre, preBar: pre ? MO.pre - Math.ceil(M.pre / MO.acc.length) + 1 : 0 });
     M.next += 60 / MO.bpm / MO.sub;
     if (++M.sub >= MO.sub) {
@@ -3139,6 +3186,190 @@ function tunClosed() { tunMic(false); if (T.tone) $('#tTone').click(); }
 function tunStopAll() { tunClosed(); if (T.rec) recStop(); T.playing?.pause(); }
 $('#vTun').onclick = () => panel(openPanel() === 'tun' ? null : 'tun');
 $('#tClose').onclick = () => panel(null);
+
+/* ---------- 자동 쪽 넘김 (v1.9.0) ----------
+   쪽마다 「끝 음」(마지막 음 몇 개의 음 이름)을 한 번 알려 두면, 마이크로 듣다가 그 음들이 차례대로 나올 때 다음 쪽으로 넘긴다.
+   저장 = scores.turn { PDF 쪽 번호: [실음 음 이름 0~11, …] } (백업에 들어감). 옥타브는 따지지 않는다(악기 소리는 옥타브를 잘못 듣기 쉬움).
+   설정 = OPT.at { on, lvl:'solo'|'band', when:'start'|'end' }. 악기 조는 튜너 설정(TO.tr)을 같이 쓴다. */
+const AO = OPT.at = Object.assign({ on: false, lvl: 'solo', when: 'start' }, OPT.at || {});
+const AT = { stream: null, ctx: null, an: null, buf: null, raf: 0, ev: [], cur: null, cand: null, sil: 0, peak: 0, dip: 1, teach: null, pageT: 0, lastTurn: 0, pend: 0, hit: 0, starting: false };
+const AT_MAX = 6;
+const atThr = () => AO.lvl === 'band' ? 0.035 : 0.012;   // 이보다 작은 소리는 듣지 않음 (합주는 내 악기처럼 가까운 큰 소리만)
+const atName = pc => DOREMI[(((pc + TO.tr) % 12) + 12) % 12];   // 실음 → 악보에 적힌 음 이름
+// 지금 화면에서 「끝」 인 쪽 (두 쪽 보기면 오른쪽 쪽) — 보이는 쪽 번호
+const atIdx = () => twoUp() && V.page + 1 <= V.n ? V.page + 1 : V.page;
+const atTarget = () => { const t = V.score?.turn?.[rp(atIdx())]; return Array.isArray(t) && t.length ? t : null; };
+const atHasNext = () => atIdx() < V.n || (V.setName && V.qi < V.queue.length - 1);
+async function atSave(list) {
+  if (!V.score) return;
+  const s = V.score, k = rp(atIdx());
+  s.turn = Object.assign({}, s.turn || {});
+  if (list && list.length) s.turn[k] = list.slice(-AT_MAX); else delete s.turn[k];
+  if (!Object.keys(s.turn).length) delete s.turn;
+  await db.put('scores', s); atUI();
+}
+// 메트로놈 소리는 마이크에 들어가므로 박 소리가 나는 동안은 듣지 않음
+const atMasked = now => (M.clk || []).some(t => now >= t - 15 && now <= t + (M.clkLen || 170));
+async function atMic(on) {
+  if (!on) {
+    cancelAnimationFrame(AT.raf); AT.stream?.getTracks().forEach(t => t.stop()); AT.stream = null; try { AT.ctx?.close(); } catch (e) { } AT.ctx = null; AT.an = null;
+    AT.teach = null; AT.cur = AT.cand = null; atUI(); return true;
+  }
+  if (AT.stream || AT.starting) return true;
+  AT.starting = true; sgStop();
+  try { AT.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { AT.stream = null; AT.starting = false; if (AO.on) { AO.on = false; saveOpt(); } AT.teach = null; atUI(); toast('자동 넘김을 껐습니다 — 마이크를 쓸 수 없습니다 — 브라우저 주소창의 마이크 허용을 확인하세요', null, null, 6000); return false; }
+  AT.starting = false;
+  AT.stream.getTracks().forEach(t => t.onended = () => { if (AT.stream) atRevive(true); });
+  if (!viewer.classList.contains('on') || (!AO.on && !AT.teach)) { AT.stream.getTracks().forEach(t => t.stop()); AT.stream = null; return false; }
+  AT.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = AT.ctx.createMediaStreamSource(AT.stream); AT.an = AT.ctx.createAnalyser(); AT.an.fftSize = 2048; src.connect(AT.an);
+  AT.buf = new Float32Array(AT.an.fftSize); AT.ev = []; AT.cur = AT.cand = null; AT.sil = 0;
+  atUI(); AT.raf = requestAnimationFrame(atLoop);
+  return true;
+}
+// 화면이 다시 보이거나 마이크가 끊겼을 때 (전화·화면 잠금·다른 앱) — 다시 연결
+async function atRevive(force) {
+  if (!AT.stream || !viewer.classList.contains('on')) return;
+  const dead = force || AT.stream.getTracks().some(t => t.readyState === 'ended') || !AT.ctx || AT.ctx.state === 'closed';
+  if (!dead) { if (AT.ctx.state !== 'running') AT.ctx.resume().catch(() => { }); return; }
+  const teach = AT.teach; await atMic(false); AT.teach = teach; if (AO.on || teach) await atMic(true);
+}
+function atTeachEnd(msg) { if (!AT.teach) return; const had = AT.teach.length; AT.teach = null; if (!AO.on) atMic(false); if (had && msg !== false) toast('끝 음 알려 주기를 멈췄습니다 (저장 안 함)', null, null, 3000); atUI(); }
+// 한 음이 새로 시작됐을 때 (음 이름이 바뀌었거나, 같은 음을 다시 텅잉했을 때)
+function atNote(m, now) {
+  const pc = ((m % 12) + 12) % 12;
+  AT.ev.push({ pc, m, t: now }); if (AT.ev.length > 12) AT.ev.shift();
+  if (AT.teach) { AT.teach.push(pc); if (AT.teach.length > AT_MAX) AT.teach.shift(); }
+  else if (AO.on) {
+    if (AT.pend) { AT.pend = 0; atTurn(); return; }   // 「마지막 음이 끝나면」: 다음 음이 시작되면 넘김
+    atMatch(now);
+  }
+  atHeardUI();
+}
+function atNoteEnd() { if (AT.pend) { AT.pend = 0; atTurn(); } }
+function atLoop() {
+  if (!AT.an) return;
+  AT.an.getFloatTimeDomainData(AT.buf);
+  const now = performance.now();
+  if (AT.pend && now - AT.pend > 2500) { AT.pend = 0; atTurn(); }
+  if (atMasked(now)) { AT.raf = requestAnimationFrame(atLoop); return; }
+  let rms = 0; for (let i = 0; i < AT.buf.length; i++) rms += AT.buf[i] * AT.buf[i]; rms = Math.sqrt(rms / AT.buf.length);
+  const f = rms >= atThr() ? pitchOf(AT.buf, AT.ctx.sampleRate) : -1;
+  if (f > 40 && f < 2500) {
+    const m = Math.round(69 + 12 * Math.log2(f / TO.a4));
+    AT.sil = 0;
+    // 같은 음을 다시 불면(텅잉) 소리가 잠깐 작아졌다 커짐 → 새 음으로 셈
+    if (AT.cur) {
+      if (rms > AT.peak) AT.peak = rms;
+      if (rms < AT.peak * 0.45) AT.dip = Math.min(AT.dip, rms);
+      if (AT.dip < 1 && rms > AT.dip * 2.2 && rms > AT.peak * 0.7) { AT.cur = null; AT.cand = null; atNoteEnd(); }
+    }
+    if (AT.cur && ((m - AT.cur.m) % 12 === 0)) { AT.cand = null; }   // 옥타브만 흔들리는 것은 같은 음
+    else {
+      if (AT.cand && AT.cand.m === m) AT.cand.n++; else AT.cand = { m, n: 1 };
+      if (AT.cand.n >= 4) {   // 약 0.07초 이상 같은 높이 → 한 음
+        if (AT.cur) atNoteEnd();
+        AT.cur = { m }; AT.peak = rms; AT.dip = 1; AT.cand = null; atNote(m, now);
+      }
+    }
+  } else { if (AT.cur) AT.dip = Math.min(AT.dip, rms); if (++AT.sil >= 4 && (AT.cur || AT.cand)) { AT.cur = null; AT.cand = null; atNoteEnd(); } }
+  AT.raf = requestAnimationFrame(atLoop);
+}
+// 들린 음 끝부분이 끝 음과 같은지 — 마지막 음은 꼭 맞아야 하고, 사이에 잘못 들린 음 하나는 봐준다
+function atMatch(now) {
+  const tg = atTarget(); if (!tg || !atHasNext()) return;
+  if (now - AT.pageT < 2000 || now - AT.lastTurn < 2500) return;   // 쪽을 넘기자마자 다시 넘기지 않게
+  const ev = AT.ev.map(e => e.pc);
+  if (ev[ev.length - 1] !== tg[tg.length - 1]) return;
+  const tail = ev.slice(-(tg.length + 1));
+  let j = tg.length - 1, extra = 0;
+  for (let i = tail.length - 1; i >= 0 && j >= 0; i--) { if (tail[i] === tg[j]) j--; else extra++; }
+  if (j >= 0 || extra > (tg.length >= 3 ? 1 : 0)) return;   // 끝 음이 1~2개면 봐주지 않음
+  AT.hit = now; atHeardUI(true);
+  if (AO.when === 'end') AT.pend = now; else atTurn();
+}
+async function atTurn() {
+  if (!V.doc || !AO.on) return;
+  AT.lastTurn = performance.now(); AT.ev = [];
+  const b = $('#vAT'); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 900);
+  if (V.page + step() <= V.n) { flash(1); await go(V.page + step()); banner('자동 넘김 · 잘못 넘겼으면 ←', 1100); }
+  else if (V.setName && V.qi < V.queue.length - 1) { V.score.lastPage = V.page; db.put('scores', V.score); V.qi++; await loadScore(); banner('다음 곡<br>' + esc(V.score.title)); }
+}
+function atHeardUI(hit) {
+  if ($('#turnP').hidden) return;
+  const ev = AT.ev.slice(-6).map(e => atName(e.pc));
+  $('#atHeard').textContent = AT.stream ? (hit ? '✓ 끝 음을 들었습니다 — 넘깁니다' : '들린 음: ' + (ev.length ? ev.join(' · ') : '(조용함)')) : '';
+  if (AT.teach) atNotesUI();
+}
+function atNotesUI() {
+  const tg = AT.teach || atTarget() || [];
+  $('#atNotes').innerHTML = tg.length ? tg.map((pc, i) => '<span class="nt' + (AT.teach ? ' ok' : '') + '">' + atName(pc) + (AT.teach ? '' : '<button data-i="' + i + '" aria-label="이 음 빼기">✕</button>') + '</span>').join('')
+    : '<em>' + (AT.teach ? '이 쪽의 마지막 음 3~4개를 차례대로 불어 주세요…' : '아직 없음 — 아래에서 알려 주세요') + '</em>';
+}
+function atUI() {
+  const on = !!AO.on, live = !!AT.stream;
+  $('#vTurn').classList.toggle('run', on && live); $('#vTurn').classList.toggle('on', openPanel() === 'turn');
+  $('#vAT').hidden = !(on && live && viewer.classList.contains('on'));
+  if ($('#turnP').hidden) return;
+  $('#atOn').innerHTML = on ? ICO.stop + '자동 넘김 끄기' : ICO.play + '자동 넘김 켜기'; $('#atOn').classList.toggle('on', on);
+  const pg = rp(atIdx()), tn = V.score?.turn || {}, cnt = Object.keys(tn).filter(k => +k <= (V.doc?.numPages || 99)).length;
+  $('#atPgL').textContent = (V.n > 1 ? atIdx() + '쪽' : '이 쪽') + ' 끝 음' + (pg !== atIdx() ? ' (PDF ' + pg + '쪽)' : '');
+  $('#atCnt').textContent = '이 곡 ' + cnt + '/' + (V.doc?.numPages || 0) + '쪽 알려 줌';
+  $('#atS').textContent = on ? (live ? '듣는 중' : '마이크 기다림') : '';
+  $('#atTeach').textContent = AT.teach ? '✓ 다 불었어요 — 저장' : '🎤 불어서 알려 주기'; $('#atTeach').classList.toggle('on', !!AT.teach);
+  $('#atClear').textContent = AT.teach ? '그만두기' : '지우기';
+  // 단추는 한 번만 만들고 켜짐 표시만 바꿈 (누르는 사이 단추를 새로 그리면 빠르게 누른 손가락이 빗나감)
+  const seg = (el, list, isOn) => { if (el.children.length !== list.length) chips(el, list, isOn); else [...el.children].forEach(b => { const on = !!isOn(b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+  seg($('#atPad'), DOREMI.map((n, w) => [w, n]), () => false);
+  seg($('#atTr'), TRS, v => +v === TO.tr);
+  seg($('#atLvl'), [['solo', '혼자 연습'], ['band', '합주 (큰 소리만)']], v => v === AO.lvl);
+  seg($('#atWhen'), [['start', '마지막 음을 내자마자'], ['end', '마지막 음이 끝나면']], v => v === AO.when);
+  atNotesUI(); atHeardUI();
+}
+function atOpen() { atUI(); }
+async function atSet(on) {
+  AO.on = on; saveOpt();
+  if (on) { await atMic(true); if (V.score && !V.score.turn) toast('쪽마다 끝 음을 알려 주면 그 음을 연주할 때 넘깁니다 — 「자동 넘김」 창에서', null, null, 5000); }
+  else if (!AT.teach) await atMic(false);
+  atUI();
+}
+// 곡을 열거나 바꿀 때·쪽을 넘길 때
+function atPage() { AT.pageT = performance.now(); AT.pend = 0; AT.ev = []; if (AT.teach) atTeachEnd(); atUI(); }
+$('#atOn').onclick = () => atSet(!AO.on);
+$('#atTeach').onclick = async () => {
+  if (AT.teach) { const t = AT.teach; AT.teach = null; AT.ev = []; AT.lastTurn = performance.now(); if (t.length) { await atSave(t); toast(atIdx() + '쪽 끝 음을 저장했습니다: ' + t.map(atName).join(' · '), null, null, 3500); } if (!AO.on) atMic(false); atUI(); return; }
+  AT.teach = []; AT.ev = []; if (!(await atMic(true))) { AT.teach = null; } atUI();
+};
+$('#atClear').onclick = () => { if (AT.teach) { atTeachEnd(false); return; } atSave(null); };
+$('#atNotes').onclick = e => { const b = e.target.closest('button[data-i]'); if (!b || AT.teach) return; const t = (atTarget() || []).slice(); t.splice(+b.dataset.i, 1); atSave(t); };
+$('#atPad').onclick = e => { const b = e.target.closest('button'); if (!b) return; const pc = (((+b.dataset.v - TO.tr) % 12) + 12) % 12;
+  if (AT.teach) { AT.teach.push(pc); if (AT.teach.length > AT_MAX) AT.teach.shift(); atNotesUI(); return; }
+  atSave((atTarget() || []).concat(pc)); };
+$('#atTr').onclick = e => { const b = e.target.closest('button'); if (!b) return; TO.tr = +b.dataset.v; saveOpt(); atUI(); };
+$('#atLvl').onclick = e => { const b = e.target.closest('button'); if (!b) return; AO.lvl = b.dataset.v; saveOpt(); atUI(); };
+$('#atWhen').onclick = e => { const b = e.target.closest('button'); if (!b) return; AO.when = b.dataset.v; saveOpt(); atUI(); };
+$('#vTurn').onclick = () => panel(openPanel() === 'turn' ? null : 'turn');
+$('#atClose').onclick = () => panel(null);
+
+/* ---------- 음 고치기 = 이조 앱에서 (v1.9.0) ----------
+   PDF 는 그림이라 음을 고칠 수 없다. 「수드 악보 이조_클라리넷」 에서 보낸 악보(src = sood-clarinet:<id>)만 그 앱의 그 악보를 열어 고친다.
+   그 앱에서 「🎼 악보 보기로 보내기」 를 누르면 이 창으로 바로 돌아와 같은 자리에 바꿔 끼운다(필기·폴더·끝 음 그대로). */
+const EDIT = { win: null, ping: 0 };
+const editId = s => /^sood-clarinet:(.+)$/.exec(s?.src || '')?.[1] || '';
+$('#mnEdit').onclick = () => {
+  $('#vMoreM').hidden = true;
+  const id = editId(V.score);
+  if (!id) { $('#dEditNo').showModal(); return; }
+  if (iosDev && standalone) { toast('홈 화면 앱에서는 이조 앱을 열 수 없습니다 — 노트북의 악보 보기(또는 사파리)에서 「음 고치기」를 눌러 주세요', null, null, 8000); return; }
+  const base = [V.score.srcApp, OPT.lastApp].find(o => o && okSender(o)) || 'http://127.0.0.1:5182';
+  const w = window.open(base + '/?from=viewer#' + encodeURIComponent(id), 'sood-clarinet-edit');
+  if (!w) { toast('이조 앱 창이 막혔습니다 — 주소창 오른쪽 팝업 차단 표시에서 「항상 허용」 을 고른 뒤 다시 눌러 주세요', null, null, 7000); return; }
+  EDIT.win = w; EDIT.origin = base; EDIT.src = V.score.src; clearInterval(EDIT.ping);
+  // 이조 앱이 「보내기」 를 누르면 이 창으로 보내도록 「받을 준비 됨」 을 알려 둔다 (창이 닫히면 그만)
+  EDIT.ping = setInterval(() => { if (!EDIT.win || EDIT.win.closed) { clearInterval(EDIT.ping); EDIT.win = null; return; } try { EDIT.win.postMessage({ type: 'ssv-ready' }, EDIT.origin); } catch (e) { } }, 1000);
+  toast('이조 앱에서 음을 고친 뒤 「🎼 악보 보기로 보내기」 를 누르면 이 악보가 바뀝니다. 이조 앱이 안 열리면 바탕화면 「수드 악보 이조_클라리넷 열기」 를 먼저 누르세요.', null, null, 9000);
+};
 // 녹음: 곡마다 IndexedDB takes 에 저장
 const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 async function recStart() {
@@ -3264,7 +3495,7 @@ const sgCtx = () => {
   if (viewer.classList.contains('on')) {
     if (V.inking) return 'ink';
     const p = openPanel();
-    return p === 'met' ? 'met' : p === 'tun' ? 'tun' : p === 'les' ? 'les' : p === 'crop' ? 'more' : p === 'stamp' ? 'ink' : 'viewer';
+    return p === 'met' ? 'met' : p === 'tun' ? 'tun' : p === 'les' ? 'les' : p === 'turn' ? 'turn' : p === 'crop' ? 'more' : p === 'stamp' ? 'ink' : 'viewer';
   }
   if ($('#dSettings').open) return 'settings';
   if (selecting) return 'folder';
@@ -3300,38 +3531,64 @@ async function importFromApp(d) {
   await askPersist(); await loadFolders();
   const id = await sha(buf), all = await db.all('scores');
   const same = all.find(x => x.id === id && x.has);
-  if (same) return { rec: same, note: '이미 들어 있는 악보라 그대로 엽니다' };
+  if (same) return { rec: same, note: '이미 들어 있는 악보라 그대로 엽니다', prevId: same.id };
   const prev = d.src ? all.find(x => x.src === d.src) : null;   // 같은 곡을 다시 이조해 보냄
   const fold = d.folder ? await folderByName(d.folder, true) : null;
   const { thumb, pages } = await makeThumb(buf.slice(0));
   try { await db.put('files', { id, blob: new Blob([buf], { type: 'application/pdf' }) }); }
   catch (e) { throw new Error('이 창에서는 악보를 저장할 수 없습니다 (개인정보 보호·시크릿 창이면 일반 창으로)'); }
   const rec = { id, title: d.title || '이조 악보', fileName: d.name || ((d.title || '이조 악보') + '.pdf'), size: buf.byteLength, pages, thumb, has: true,
-    tags: splitTags((d.tags || []).join(',')), memo: d.memo || '', added: Date.now(), opened: 0, lastPage: 1, folder: fold ? fold.id : '', src: d.src || '' };
+    tags: splitTags((d.tags || []).join(',')), memo: d.memo || '', added: Date.now(), opened: 0, lastPage: 1, folder: fold ? fold.id : '', src: d.src || '', srcApp: d.origin || '' };
+  if (d.origin && OPT.lastApp !== d.origin) { OPT.lastApp = d.origin; saveOpt(); }
   let note = '악보를 넣었습니다';
   if (prev) {
     // 새 악보로 바꿔 끼우고, 이름·폴더·즐겨찾기·태그·메모·빠르기·여백·필기·연주 목록 자리는 그대로 둔다
     Object.assign(rec, { title: prev.title || rec.title, folder: prev.folder ?? rec.folder, fav: prev.fav, tags: [...new Set([...(prev.tags || []), ...rec.tags])],
       memo: prev.memo || rec.memo, met: prev.met, crop: prev.crop, opened: prev.opened, added: prev.added,
-      lesson: Array.isArray(prev.lesson) ? prev.lesson.filter(L => L.all || L.p <= pages) : undefined });  // v1.8.0 수업 노트도 그대로
+      lesson: Array.isArray(prev.lesson) ? prev.lesson.filter(L => L.all || L.p <= pages) : undefined,  // v1.8.0 수업 노트도 그대로
+      ...(prev.pages === pages ? { turn: prev.turn, ord: prev.ord, jumps: prev.jumps } : {}) });   // 쪽 수가 같을 때만 쪽 순서·끝 음·점프를 옮김 (줄이 다시 배치되면 맞지 않음)  // v1.9.0 자동 넘김 끝 음
     for (const k of await inkOf(prev.id)) { await db.del('ink', k.key); if (k.page <= pages) await db.put('ink', { ...k, key: id + '#' + k.page, id }); }
     for (const s of await db.all('sets')) if (s.items.includes(prev.id)) { s.items = s.items.map(x => x === prev.id ? id : x); await db.put('sets', s); }
     OPT.tabs = (OPT.tabs || []).map(x => x === prev.id ? id : x); saveOpt();
     if (prev.id !== id) { await db.del('scores', prev.id); await db.del('files', prev.id); }
-    note = '새로 이조한 악보로 바꿨습니다 (필기·폴더·즐겨찾기는 그대로)';
+    note = '새로 이조한 악보로 바꿨습니다 (필기·폴더·즐겨찾기는 그대로)' + (prev.pages !== pages && (prev.turn || prev.ord || prev.jumps) ? ' · 쪽 수가 ' + prev.pages + '→' + pages + '쪽으로 바뀌어 쪽 순서·끝 음·점프는 다시 정해 주세요' : '');
   }
   await db.put('scores', rec);
-  return { rec, note };
+  return { rec, note, prevId: prev?.id };
 }
+// v1.9.0: 「음 고치기」 로 연 이조 앱이 보내는 것은 언제든 받는다 (악보를 보던 중이면 그 자리에서 바꿔 끼움)
+addEventListener('message', async e => {
+  if (!EDIT.win || e.source !== EDIT.win || !okSender(e.origin) || e.data?.type !== 'ssv-import') return;
+  progress(true, '고친 악보를 받는 중…');
+  try {
+    const { rec, note, prevId } = await importFromApp({ ...e.data, origin: e.origin });
+    progress(false);
+    const fn = folderOf(rec.folder)?.name || '';
+    e.source?.postMessage({ type: 'ssv-imported', ok: true, title: rec.title, folder: fn, replaced: /바꿨/.test(note), same: /이미/.test(note), back: true }, e.origin);
+    const other = EDIT.src && e.data.src !== EDIT.src;   // 고치기 창에서 다른 곡을 보냄
+    const msg = '「' + rec.title + '」 ' + (other ? note : /이미/.test(note) ? '바뀐 음이 없어 그대로입니다' : '고친 악보로 바꿨습니다 (필기·폴더는 그대로' + (/쪽 수가/.test(note) ? ') · ' + note.split(' · ').pop() : ', 끝 음도 그대로)'));
+    if (viewer.classList.contains('on')) {
+      const was = V.queue[V.qi];
+      if (prevId) V.queue = V.queue.map(x => x === prevId ? rec.id : x);
+      if (was === prevId) { const pg = V.page; await loadScore(0); if (pg > 1) await go(pg); toast(msg, null, null, 8000); }
+      else { drawTabs(); toast(msg, '열기', () => openViewer([rec.id], 0), 9000); }   // 다른 곡을 보던 중이면 화면은 그대로
+    } else { await renderLib(); openViewer([rec.id], 0); toast(msg, null, null, 8000); }
+    try { window.focus(); } catch (er) { }
+  } catch (er) {
+    progress(false);
+    toast('고친 악보를 받지 못했습니다: ' + er.message, null, null, 8000);
+    e.source?.postMessage({ type: 'ssv-imported', ok: false, error: er.message }, e.origin);
+  }
+});
 if (new URLSearchParams(location.search).get('from') && window.opener) {
   history.replaceState(history.state, '', location.pathname);   // 새로 고침해도 다시 기다리지 않게
   let got = false;
   addEventListener('message', async e => {
-    if (got || !okSender(e.origin) || e.data?.type !== 'ssv-import') return;
+    if (got || !okSender(e.origin) || e.data?.type !== 'ssv-import' || e.source === EDIT.win) return;
     got = true;
     progress(true, '이조한 악보를 받는 중…');
     try {
-      const { rec, note } = await importFromApp(e.data);
+      const { rec, note } = await importFromApp({ ...e.data, origin: e.origin });
       progress(false);
       const fn = folderOf(rec.folder)?.name || '';
       e.source?.postMessage({ type: 'ssv-imported', ok: true, title: rec.title, folder: fn, replaced: /바꿨/.test(note), same: /이미/.test(note) }, e.origin);
@@ -3359,7 +3616,7 @@ if (!OPT.tour16 && !window.__SSV_TEST && OPT.guide !== false && window.SoodGuide
   setTimeout(() => { if (document.querySelector('dialog[open]') || viewer.classList.contains('on')) return; SoodGuide.open('tour', !navigator.userActivation?.hasBeenActive); }, 700);
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
-window.SSV = { sgCtx, V, OPT, db, addFiles, openViewer, closeViewer, next, prev, go, renderLib, VERSION, MET: M, MO, T, TO, pitchOf, setCrop, panel, folders: () => FOLDERS, LES, setView, askFolder, doMove, selMode, metaJson };
+window.SSV = { AT, AO, atNote, atSave, atTarget, atMatch, EDIT, importFromApp, loadScore, sgCtx, V, OPT, db, addFiles, openViewer, closeViewer, next, prev, go, renderLib, VERSION, MET: M, MO, T, TO, pitchOf, setCrop, panel, folders: () => FOLDERS, LES, setView, askFolder, doMove, selMode, metaJson };
 </script>
 </body>
 </html>
